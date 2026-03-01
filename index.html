@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Histamine: The Alarm Molecule</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:    #f5ead6;
+    --paper2:   #ede0c4;
+    --ink:      #1e0f05;
+    --burgundy: #6b1a2a;
+    --rust:     #b84a1a;
+    --amber:    #d4850a;
+    --gold:     #e8b84b;
+    --sage:     #4a6741;
+    --teal:     #2a6b6b;
+    --red:      #c0392b;
+    --muted:    #7a6050;
+    --border:   rgba(107,26,42,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Crimson Pro', serif;
+    overflow-x: hidden;
+  }
+
+  /* noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.5;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: var(--paper2);
+    overflow: hidden;
+    border-bottom: 3px double var(--burgundy);
+  }
+
+  .hero-ornament {
+    position: absolute;
+    font-size: 28rem;
+    font-family: 'Playfair Display', serif;
+    color: rgba(107,26,42,0.05);
+    font-weight: 900;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    user-select: none;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+
+  /* decorative corner marks */
+  .corner { position: absolute; width: 60px; height: 60px; border-color: var(--burgundy); border-style: solid; }
+  .corner-tl { top: 2rem; left: 2rem; border-width: 2px 0 0 2px; }
+  .corner-tr { top: 2rem; right: 2rem; border-width: 2px 2px 0 0; }
+  .corner-bl { bottom: 2rem; left: 2rem; border-width: 0 0 2px 2px; }
+  .corner-br { bottom: 2rem; right: 2rem; border-width: 0 2px 2px 0; }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    max-width: 720px;
+    padding: 3rem 2rem;
+  }
+
+  .hero-vol {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    color: var(--burgundy);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeIn 1s 0.2s forwards;
+  }
+
+  .hero-rule {
+    width: 120px;
+    height: 1px;
+    background: var(--burgundy);
+    margin: 0 auto 1.5rem;
+    opacity: 0;
+    animation: fadeIn 1s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.5rem, 10vw, 7.5rem);
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.95;
+    color: var(--burgundy);
+    margin-bottom: 0.5rem;
+    opacity: 0;
+    animation: fadeIn 1s 0.4s forwards;
+  }
+
+  .hero-subtitle {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    font-weight: 400;
+    color: var(--rust);
+    letter-spacing: 0.08em;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeIn 1s 0.6s forwards;
+  }
+
+  .hero-formula {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeIn 1s 0.7s forwards;
+  }
+
+  .hero-desc {
+    font-size: 1.2rem;
+    line-height: 1.85;
+    color: #4a3020;
+    font-style: italic;
+    max-width: 560px;
+    margin: 0 auto 2.5rem;
+    opacity: 0;
+    animation: fadeIn 1s 0.9s forwards;
+  }
+
+  .scroll-hint {
+    opacity: 0;
+    animation: fadeIn 1s 1.3s forwards;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .scroll-hint::after {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--burgundy), transparent);
+    margin: 10px auto 0;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:0.9} }
+
+  /* ── SHARED ── */
+  .sec-inner { max-width: 1120px; margin: 0 auto; }
+
+  .sec-eyebrow {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--burgundy);
+    display: block;
+    margin-bottom: 0.8rem;
+  }
+
+  .sec-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 2rem;
+  }
+
+  /* ── OVERVIEW ── */
+  .overview {
+    background: var(--paper);
+    padding: 6rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ov-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 5rem;
+    align-items: start;
+  }
+
+  .ov-left p {
+    font-size: 1.12rem;
+    line-height: 1.9;
+    color: #3a2515;
+    margin-bottom: 1.3rem;
+  }
+
+  .ov-left p strong { color: var(--burgundy); }
+
+  .stat-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2.5rem;
+    font-family: 'Courier Prime', monospace;
+  }
+
+  .stat-table td {
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .stat-table td:first-child {
+    color: var(--muted);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    width: 40%;
+    background: rgba(107,26,42,0.04);
+  }
+
+  .stat-table td:last-child {
+    color: var(--burgundy);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  /* receptor list */
+  .rec-list { display: flex; flex-direction: column; gap: 0.8rem; }
+
+  .rec-item {
+    border: 1px solid var(--border);
+    padding: 1.1rem 1.3rem;
+    background: rgba(107,26,42,0.03);
+    border-left: 3px solid var(--rec-color, var(--burgundy));
+    transition: background 0.25s;
+    cursor: default;
+  }
+
+  .rec-item:hover { background: rgba(107,26,42,0.07); }
+
+  .rec-id {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--rec-color, var(--burgundy));
+    text-transform: uppercase;
+    margin-bottom: 0.2rem;
+  }
+
+  .rec-item strong { display: block; font-size: 1rem; color: var(--ink); margin-bottom: 0.15rem; }
+  .rec-item span { font-size: 0.88rem; color: var(--muted); font-style: italic; line-height: 1.5; }
+
+  /* ── WHERE IT WORKS ── */
+  .roles {
+    background: var(--paper2);
+    padding: 6rem 2rem;
+    border-top: 3px double var(--border);
+    border-bottom: 3px double var(--border);
+  }
+
+  .roles-header { text-align: center; margin-bottom: 4rem; }
+
+  .roles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .role-card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    padding: 2.2rem 1.8rem;
+    position: relative;
+    transition: box-shadow 0.3s;
+    cursor: default;
+  }
+
+  .role-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--card-top, var(--burgundy));
+  }
+
+  .role-card:hover {
+    box-shadow: 4px 4px 0 var(--border);
+  }
+
+  .role-icon { font-size: 1.8rem; margin-bottom: 0.8rem; display: block; }
+
+  .role-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--burgundy);
+    margin-bottom: 0.3rem;
+  }
+
+  .role-loc {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  .role-card p { font-size: 0.97rem; line-height: 1.8; color: #3a2515; font-style: italic; margin-bottom: 0.8rem; }
+
+  .role-card ul { list-style: none; }
+  .role-card ul li {
+    font-size: 0.92rem;
+    color: #4a3020;
+    padding: 0.25rem 0 0.25rem 1.2rem;
+    position: relative;
+    line-height: 1.5;
+    border-bottom: 1px dotted rgba(107,26,42,0.15);
+  }
+  .role-card ul li:last-child { border-bottom: none; }
+  .role-card ul li::before {
+    content: '✦';
+    position: absolute;
+    left: 0;
+    color: var(--card-top, var(--burgundy));
+    font-size: 0.55rem;
+    top: 0.45rem;
+  }
+
+  /* ── SYNTHESIS ── */
+  .synthesis {
+    background: var(--paper);
+    padding: 6rem 2rem;
+  }
+
+  .syn-timeline { max-width: 820px; margin: 0 auto; position: relative; }
+
+  .syn-timeline::before {
+    content: '';
+    position: absolute;
+    left: 22px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--burgundy), rgba(107,26,42,0.05));
+  }
+
+  .syn-step { display: flex; gap: 2rem; margin-bottom: 2.8rem; }
+
+  .syn-num {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--burgundy);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.72rem;
+    color: var(--burgundy);
+    flex-shrink: 0;
+    background: var(--paper);
+    z-index: 1;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .syn-step:hover .syn-num { background: var(--burgundy); color: var(--paper); }
+
+  .syn-body { padding-top: 0.5rem; }
+
+  .syn-body h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--burgundy);
+    margin-bottom: 0.4rem;
+  }
+
+  .syn-body p { font-size: 0.97rem; line-height: 1.85; color: #3a2515; font-style: italic; margin-bottom: 0.35rem; }
+  .syn-body p strong { color: var(--ink); font-style: normal; }
+  .mol-note { font-family: 'Courier Prime', monospace; font-size: 0.68rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  /* ── THE SURPRISE ── */
+  .surprise {
+    background: var(--burgundy);
+    color: var(--paper);
+    padding: 6rem 2rem;
+  }
+
+  .surprise-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  .surprise-left h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    font-style: italic;
+    color: var(--gold);
+    margin-bottom: 1.8rem;
+    line-height: 1.15;
+  }
+
+  .surprise-left p {
+    font-size: 1.05rem;
+    line-height: 1.9;
+    color: rgba(245,234,214,0.8);
+    font-style: italic;
+    margin-bottom: 1.3rem;
+  }
+
+  .surprise-left p strong { color: var(--gold); font-style: normal; }
+
+  .insight-box {
+    border: 1px solid rgba(232,184,75,0.35);
+    padding: 1.4rem;
+    background: rgba(232,184,75,0.07);
+    margin-top: 1.5rem;
+  }
+
+  .insight-box .i-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+    display: block;
+  }
+
+  .insight-box p {
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: rgba(245,234,214,0.75);
+    font-style: italic;
+    margin-bottom: 0;
+  }
+
+  .insight-box p strong { color: var(--paper); font-style: normal; }
+
+  .histamine-myths { display: flex; flex-direction: column; gap: 1rem; }
+
+  .myth-card {
+    border: 1px solid rgba(245,234,214,0.15);
+    padding: 1.3rem;
+    background: rgba(245,234,214,0.05);
+    transition: background 0.3s;
+  }
+
+  .myth-card:hover { background: rgba(245,234,214,0.09); }
+
+  .myth-card .m-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .myth-card h4 { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: var(--gold); margin-bottom: 0.4rem; }
+  .myth-card p { font-size: 0.88rem; line-height: 1.7; color: rgba(245,234,214,0.65); font-style: italic; margin-bottom: 0; }
+
+  /* ── CLINICAL ── */
+  .clinical {
+    background: var(--paper2);
+    padding: 6rem 2rem;
+    border-top: 3px double var(--border);
+  }
+
+  .clin-header { text-align: center; margin-bottom: 3.5rem; }
+
+  .clin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .clin-card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    padding: 1.8rem;
+    transition: transform 0.25s;
+    cursor: default;
+  }
+
+  .clin-card:hover { transform: translateY(-3px); }
+
+  .clin-tag {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    margin-bottom: 0.9rem;
+    display: inline-block;
+    border: 1px solid;
+  }
+
+  .tag-excess { color: var(--red); border-color: rgba(192,57,43,0.4); background: rgba(192,57,43,0.05); }
+  .tag-deficit { color: var(--teal); border-color: rgba(42,107,107,0.4); background: rgba(42,107,107,0.05); }
+  .tag-drug { color: var(--sage); border-color: rgba(74,103,65,0.4); background: rgba(74,103,65,0.05); }
+  .tag-complex { color: var(--amber); border-color: rgba(212,133,10,0.4); background: rgba(212,133,10,0.05); }
+
+  .clin-card h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--burgundy);
+    margin-bottom: 0.7rem;
+  }
+
+  .clin-card p { font-size: 0.93rem; line-height: 1.78; color: #3a2515; font-style: italic; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink);
+    color: rgba(245,234,214,0.4);
+    text-align: center;
+    padding: 2.5rem 2rem;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    border-top: 3px double var(--burgundy);
+  }
+
+  footer span { color: rgba(232,184,75,0.6); }
+
+  @media (max-width: 768px) {
+    .ov-grid, .surprise-grid { grid-template-columns: 1fr; gap: 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+  <div class="hero-ornament">H</div>
+
+  <div class="hero-content">
+    <p class="hero-vol">Neurotransmitter & Immune Mediator · Vol. III</p>
+    <div class="hero-rule"></div>
+    <h1 class="hero-title">Histamine</h1>
+    <p class="hero-subtitle">The Alarm Molecule</p>
+    <p class="hero-formula">C₅H₉N₃ &nbsp;·&nbsp; 2-(1H-imidazol-4-yl)ethanamine &nbsp;·&nbsp; HA</p>
+    <p class="hero-desc">Famous for sneezing and allergies, histamine is in truth a master regulator — keeping you awake, coordinating immune attacks, controlling stomach acid, and shaping memory. Antihistamines make you drowsy for a reason.</p>
+    <p class="scroll-hint">Scroll to explore</p>
+  </div>
+</section>
+
+<!-- OVERVIEW -->
+<section class="overview">
+  <div class="sec-inner">
+    <div class="ov-grid">
+      <div class="ov-left">
+        <span class="sec-eyebrow">Overview</span>
+        <h2 class="sec-heading" style="color:var(--burgundy)">Far More Than<br>an Allergy Chemical</h2>
+        <p>Histamine is synthesized from the amino acid <strong>histidine</strong> by a single enzyme (HDC) and stored in mast cells, basophils, enterochromaffin-like cells, and — crucially — neurons in the hypothalamus. Its roles are astonishingly broad: it is simultaneously an immune alarm, a gastric hormone, a brain wakefulness signal, and a modulator of learning.</p>
+        <p>The popular antihistamine story captures only one chapter. <strong>H1 blockers</strong> (like diphenhydramine / Benadryl) cause drowsiness precisely because they cross the blood-brain barrier and block the brain's histamine wakefulness system. <strong>H2 blockers</strong> (like famotidine / Pepcid) target stomach acid entirely. These are different receptor families doing entirely different things.</p>
+        <p>In the brain, histamine is produced exclusively by a tiny cluster of neurons in the <strong>tuberomammillary nucleus (TMN)</strong> of the hypothalamus — fewer than 64,000 neurons — yet they project throughout the entire brain, acting as the master on/off switch for arousal and wakefulness. Every waking moment, histamine is keeping you conscious.</p>
+
+        <table class="stat-table">
+          <tr><td>Chemical Class</td><td>Biogenic amine</td></tr>
+          <tr><td>Precursor</td><td>L-Histidine</td></tr>
+          <tr><td>Receptor Subtypes</td><td>H1, H2, H3, H4</td></tr>
+          <tr><td>Brain Source</td><td>Tuberomammillary nucleus (TMN)</td></tr>
+          <tr><td>Peripheral Source</td><td>Mast cells, basophils, ECL cells</td></tr>
+          <tr><td>Half-life (plasma)</td><td>~1–2 minutes</td></tr>
+        </table>
+      </div>
+
+      <div>
+        <span class="sec-eyebrow">Receptor Families</span>
+        <div class="rec-list">
+          <div class="rec-item" style="--rec-color: var(--red);">
+            <p class="rec-id">H1 Receptor</p>
+            <strong>Allergy, Inflammation & Wakefulness</strong>
+            <span>Found on smooth muscle, endothelium, and neurons. Mediates allergic symptoms AND brain arousal. First-gen antihistamines (Benadryl) block this → drowsiness. Second-gen (loratadine, cetirizine) don't cross the BBB, so they treat allergies without sedation.</span>
+          </div>
+          <div class="rec-item" style="--rec-color: var(--amber);">
+            <p class="rec-id">H2 Receptor</p>
+            <strong>Gastric Acid Secretion</strong>
+            <span>Primarily on parietal cells of the stomach. Histamine from ECL cells binds here → triggers acid production. H2 blockers (famotidine, ranitidine) treat GERD, ulcers, and heartburn by cutting acid output.</span>
+          </div>
+          <div class="rec-item" style="--rec-color: var(--sage);">
+            <p class="rec-id">H3 Receptor</p>
+            <strong>Brain Autoreceptor — Self-Regulation</strong>
+            <span>Found pre-synaptically on histaminergic neurons and other neuron types. Acts as a brake: when histamine accumulates, H3 receptors slow its own release. Also modulates dopamine, serotonin, and acetylcholine release — a master volume knob for multiple systems.</span>
+          </div>
+          <div class="rec-item" style="--rec-color: var(--teal);">
+            <p class="rec-id">H4 Receptor</p>
+            <strong>Immune Modulation</strong>
+            <span>Predominantly on immune cells (mast cells, eosinophils, T-cells). Mediates chemotaxis — attracting immune cells to sites of inflammation. Emerging target for autoimmune diseases and chronic itch. Least understood of the four.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHERE IT WORKS -->
+<section class="roles">
+  <div class="sec-inner">
+    <div class="roles-header">
+      <span class="sec-eyebrow">Body-wide functions</span>
+      <h2 class="sec-heading" style="color:var(--burgundy)">Where Histamine Works</h2>
+    </div>
+    <div class="roles-grid">
+
+      <div class="role-card" style="--card-top: var(--burgundy);">
+        <span class="role-icon">😴</span>
+        <h3>Wakefulness & Arousal</h3>
+        <span class="role-loc">Tuberomammillary nucleus → whole brain</span>
+        <p>The TMN fires continuously during waking, sending histamine across the cortex, hippocampus, and brainstem to maintain alertness. Firing stops almost completely during sleep.</p>
+        <ul>
+          <li>Histamine neurons fire fastest during active waking, slow during quiet waking, stop during sleep</li>
+          <li>First-generation antihistamines block brain H1 → profound sedation</li>
+          <li>Many sleep aids (diphenhydramine, doxylamine) work entirely via H1 blockade</li>
+          <li>Narcolepsy involves disrupted orexin-histamine interaction</li>
+          <li>Morning grogginess ("sleep inertia") linked to low TMN activity</li>
+        </ul>
+      </div>
+
+      <div class="role-card" style="--card-top: var(--red);">
+        <span class="role-icon">🤧</span>
+        <h3>Immune Defense & Allergy</h3>
+        <span class="role-loc">Mast cells, basophils → peripheral tissues</span>
+        <p>When mast cells encounter allergens (or injury), they degranulate explosively, releasing preformed histamine within seconds — one of the fastest alarm signals in the body.</p>
+        <ul>
+          <li>Dilates blood vessels → redness, heat, and swelling at injury sites</li>
+          <li>Increases vascular permeability → fluid leaks out → edema and hives</li>
+          <li>Stimulates sensory nerve endings → itch and pain signaling</li>
+          <li>Contracts bronchial smooth muscle → asthma and wheezing</li>
+          <li>Anaphylaxis: massive systemic histamine release → dangerous BP drop</li>
+        </ul>
+      </div>
+
+      <div class="role-card" style="--card-top: var(--amber);">
+        <span class="role-icon">🫃</span>
+        <h3>Gastric Acid Production</h3>
+        <span class="role-loc">Enterochromaffin-like cells → stomach</span>
+        <p>Stomach ECL cells release histamine in response to eating, which binds H2 receptors on parietal cells triggering the proton pumps that acidify your stomach to pH 1–2.</p>
+        <ul>
+          <li>One of three main signals for acid production (with gastrin and acetylcholine)</li>
+          <li>H2 blockers reduce acid by 50–70% — effective for ulcers and GERD</li>
+          <li>Acid is essential for protein digestion and killing ingested pathogens</li>
+          <li>Too little histamine signaling → hypochlorhydria, impaired digestion</li>
+          <li>Zollinger-Ellison syndrome: excessive gastrin → massive histamine-driven acid</li>
+        </ul>
+      </div>
+
+      <div class="role-card" style="--card-top: var(--sage);">
+        <span class="role-icon">🧠</span>
+        <h3>Learning & Memory</h3>
+        <span class="role-loc">Hippocampus, cortex</span>
+        <p>Histamine modulates synaptic plasticity in the hippocampus — the brain's memory-consolidation hub. Its role in memory is subtle but real, and explains why antihistamines impair cognition and recall.</p>
+        <ul>
+          <li>H1 and H2 receptors in hippocampus influence long-term potentiation (LTP)</li>
+          <li>Antihistamine use linked to measurable memory impairment in older adults</li>
+          <li>Histamine promotes wakefulness during learning → better encoding</li>
+          <li>H3 antagonists (inverse agonists) are being studied as cognitive enhancers</li>
+          <li>Histamine deficiency in animal models impairs spatial memory tasks</li>
+        </ul>
+      </div>
+
+      <div class="role-card" style="--card-top: var(--teal);">
+        <span class="role-icon">❤️</span>
+        <h3>Cardiovascular Regulation</h3>
+        <span class="role-loc">Heart, blood vessels</span>
+        <p>Histamine has opposing effects depending on which receptor is activated — a recurring theme that makes it so pharmacologically interesting and clinically tricky.</p>
+        <ul>
+          <li>H1 activation → vasodilation, decreased blood pressure</li>
+          <li>H2 activation → increased heart rate and force of contraction</li>
+          <li>In anaphylaxis, massive H1 activation causes circulatory collapse</li>
+          <li>Epinephrine (the anaphylaxis treatment) counteracts histamine's vascular effects</li>
+          <li>Some cardiac arrhythmias are histamine-mediated</li>
+        </ul>
+      </div>
+
+      <div class="role-card" style="--card-top: var(--rust);">
+        <span class="role-icon">🌡️</span>
+        <h3>Pain, Itch & Thermoregulation</h3>
+        <span class="role-loc">Skin, spinal cord, hypothalamus</span>
+        <p>Histamine is one of the primary mediators of itch — a sensation neurologically distinct from pain. It also plays a role in body temperature regulation through the hypothalamus.</p>
+        <ul>
+          <li>Activates specific "pruriceptor" neurons distinct from pain fibers</li>
+          <li>Chronic itch (urticaria) driven by mast cell histamine release</li>
+          <li>H1 antihistamines are first-line itch treatment</li>
+          <li>TMN histamine neurons regulate body temperature setpoint</li>
+          <li>Fever involves histamine-mediated hypothalamic signaling</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- SYNTHESIS PATHWAY -->
+<section class="synthesis">
+  <div class="sec-inner">
+    <div style="text-align:center;margin-bottom:4rem;">
+      <span class="sec-eyebrow">Biochemistry</span>
+      <h2 class="sec-heading" style="color:var(--burgundy)">How the Body<br>Makes Histamine</h2>
+    </div>
+    <div class="syn-timeline">
+
+      <div class="syn-step">
+        <div class="syn-num">01</div>
+        <div class="syn-body">
+          <h4>Dietary Histidine</h4>
+          <p>Histamine synthesis begins with <strong>L-histidine</strong>, an essential amino acid found in meat, fish, poultry, dairy, and legumes. Histidine must be obtained from the diet — the body cannot synthesize it — making nutrition a real factor in histamine biology. High-histidine foods are also histamine-rich because bacteria convert histidine to histamine during fermentation and aging.</p>
+          <p class="mol-note">Source → L-Histidine (essential amino acid from diet)</p>
+        </div>
+      </div>
+
+      <div class="syn-step">
+        <div class="syn-num">02</div>
+        <div class="syn-body">
+          <h4>Decarboxylation by HDC</h4>
+          <p>The enzyme <strong>histidine decarboxylase (HDC)</strong> removes a carboxyl group from L-histidine, producing histamine. This is a single-step synthesis — unusually simple compared to dopamine or serotonin. HDC requires <strong>pyridoxal phosphate (vitamin B6)</strong> as a cofactor. HDC expression is induced by inflammatory stimuli, meaning injury or infection upregulates histamine production locally and rapidly.</p>
+          <p class="mol-note">L-Histidine → Histamine (via HDC, requires B6)</p>
+        </div>
+      </div>
+
+      <div class="syn-step">
+        <div class="syn-num">03</div>
+        <div class="syn-body">
+          <h4>Storage in Granules</h4>
+          <p>In mast cells and basophils, histamine is stored in dense secretory granules alongside heparin (an anticoagulant) and proteases. This preformed storage is critical: it allows mast cells to release histamine within <strong>seconds</strong> of activation — far faster than any gene expression or synthesis pathway could respond. Neurons store histamine in synaptic vesicles, releasing it on demand.</p>
+          <p class="mol-note">Stored preformed in granules — enables second-scale immune response</p>
+        </div>
+      </div>
+
+      <div class="syn-step">
+        <div class="syn-num">04</div>
+        <div class="syn-body">
+          <h4>Release Triggers</h4>
+          <p>Mast cell degranulation is triggered by: <strong>IgE antibody cross-linking</strong> (allergy), physical injury, certain drugs (morphine, vancomycin), cold, heat, or pressure. In neurons, firing of TMN neurons releases histamine via calcium-dependent exocytosis. In the stomach, gastrin and acetylcholine stimulate ECL cells to release histamine tonically during meals.</p>
+          <p class="mol-note">IgE cross-linking (allergy) · Physical trauma · Neural firing · Meals</p>
+        </div>
+      </div>
+
+      <div class="syn-step">
+        <div class="syn-num">05</div>
+        <div class="syn-body">
+          <h4>Receptor Binding (H1–H4)</h4>
+          <p>Released histamine diffuses to bind H1, H2, H3, or H4 receptors depending on what cell types are present. All four are <strong>G-protein coupled receptors (GPCRs)</strong>, but they couple to different G proteins and trigger different intracellular cascades. H1 activates Gq (raises intracellular calcium), H2 activates Gs (raises cAMP), H3 activates Gi (inhibitory), H4 activates Gi. The same molecule, four different outcomes.</p>
+          <p class="mol-note">H1 (Gq/Ca²⁺) · H2 (Gs/cAMP) · H3 (Gi/inhibitory) · H4 (Gi/immune)</p>
+        </div>
+      </div>
+
+      <div class="syn-step">
+        <div class="syn-num">06</div>
+        <div class="syn-body">
+          <h4>Degradation — Two Pathways</h4>
+          <p>Histamine is broken down by two main enzymes: <strong>diamine oxidase (DAO)</strong>, which operates primarily in the gut and plasma, and <strong>histamine N-methyltransferase (HNMT)</strong>, which operates intracellularly throughout the body and is the primary route in the brain. DAO deficiency is increasingly recognized as a cause of "histamine intolerance" — inability to properly clear dietary histamine, leading to flushing, headaches, and digestive symptoms after high-histamine foods.</p>
+          <p class="mol-note">Histamine → methylhistamine (HNMT) or imidazole acetaldehyde (DAO) → excreted</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- THE SURPRISE: BRAIN HISTAMINE & MISCONCEPTIONS -->
+<section class="surprise">
+  <div class="sec-inner">
+    <div class="surprise-grid">
+      <div class="surprise-left">
+        <span class="sec-eyebrow" style="color:rgba(232,184,75,0.7)">The Overlooked Truth</span>
+        <h2>The Drowsy Pill Paradox & Histamine Intolerance</h2>
+        <p>There's a profound irony in antihistamines: the reason <strong>Benadryl makes you sleepy</strong> is not a side effect — it <em>is</em> the effect of blocking the brain's primary wakefulness signal. First-generation H1 antihistamines penetrate the blood-brain barrier and silence TMN neuron signaling. Sleep aids like ZzzQuil and Unisom are just diphenhydramine rebranded.</p>
+        <p>Second-generation antihistamines (cetirizine, loratadine, fexofenadine) were engineered to <strong>not cross the BBB</strong>, preserving wakefulness while still blocking peripheral H1 for allergy relief. This was a deliberate molecular design achievement, not an accident.</p>
+        <p>Meanwhile, <strong>histamine intolerance</strong> — a poorly understood condition where the gut cannot clear dietary histamine fast enough — causes headaches, skin flushing, nasal congestion, and gastrointestinal distress after eating aged cheese, wine, fermented foods, or canned fish. The culprit is usually DAO enzyme deficiency, sometimes genetic, sometimes caused by gut inflammation or certain medications.</p>
+
+        <div class="insight-box">
+          <span class="i-label">★ Key Insight</span>
+          <p><strong>Histamine is not the villain.</strong> It is a rapid, essential alarm and regulatory signal. The problem is always context: too much in the wrong place (allergy, intolerance), too little in the wrong place (hypochlorhydria), or blocked at the wrong receptor (antihistamine-induced cognitive fog in the elderly, who are disproportionately prescribed first-gen antihistamines).</p>
+        </div>
+      </div>
+
+      <div>
+        <p style="font-family:'Courier Prime',monospace;font-size:0.62rem;letter-spacing:0.25em;color:rgba(232,184,75,0.6);text-transform:uppercase;margin-bottom:1.3rem;">Often Misunderstood</p>
+        <div class="histamine-myths">
+          <div class="myth-card">
+            <span class="m-label" style="color:rgba(232,184,75,0.7)">Myth vs. Reality</span>
+            <h4>"Antihistamines treat allergies by reducing histamine."</h4>
+            <p>They don't reduce histamine — they <em>block its receptors</em>. Histamine is still released; it just can't bind. This is why they don't cure allergies and why stopping them allows symptoms to return instantly.</p>
+          </div>
+          <div class="myth-card">
+            <span class="m-label" style="color:rgba(232,184,75,0.7)">Myth vs. Reality</span>
+            <h4>"All antihistamines are the same."</h4>
+            <p>H1 and H2 blockers target completely different receptors in different organs. Taking a Benadryl for heartburn or a Pepcid for allergies would be largely ineffective for each other's indication.</p>
+          </div>
+          <div class="myth-card">
+            <span class="m-label" style="color:rgba(232,184,75,0.7)">Myth vs. Reality</span>
+            <h4>"Histamine only matters in allergies."</h4>
+            <p>Without functioning histamine signaling: you'd struggle to stay awake, produce enough stomach acid to digest protein, mount an effective immune response, or consolidate memories properly. It's a full-body essential.</p>
+          </div>
+          <div class="myth-card">
+            <span class="m-label" style="color:rgba(232,184,75,0.7)">Myth vs. Reality</span>
+            <h4>"Histamine intolerance is rare or imagined."</h4>
+            <p>DAO enzyme deficiency is estimated to affect roughly 1–3% of people, though significantly underdiagnosed. It's measurable, has a clear biochemical mechanism, and responds to low-histamine diets and DAO enzyme supplements.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLINICAL -->
+<section class="clinical">
+  <div class="sec-inner">
+    <div class="clin-header">
+      <span class="sec-eyebrow">When histamine misbehaves</span>
+      <h2 class="sec-heading" style="color:var(--burgundy)">Clinical Conditions<br>& Interventions</h2>
+    </div>
+    <div class="clin-grid">
+
+      <div class="clin-card">
+        <span class="clin-tag tag-excess">Excess</span>
+        <h4>Anaphylaxis</h4>
+        <p>The most dangerous histamine event: massive, systemic mast cell degranulation triggered by allergens (bee stings, peanuts, penicillin). Histamine floods every tissue — extreme vasodilation drops blood pressure precipitously, bronchospasm prevents breathing, and angioedema can close the airway. Treatment is epinephrine (adrenaline), which directly counteracts histamine's vascular and bronchial effects, not an antihistamine.</p>
+      </div>
+
+      <div class="clin-card">
+        <span class="clin-tag tag-excess">Excess</span>
+        <h4>Allergic Rhinitis & Urticaria</h4>
+        <p>The classic histamine excess: IgE-mediated mast cell activation releases histamine into nasal mucosa or skin. Sneezing, itching, runny nose, hives. Second-generation H1 antihistamines (cetirizine, fexofenadine, loratadine) are highly effective and non-sedating. Chronic urticaria (hives lasting more than 6 weeks) is often autoimmune and may require H1 + H2 combination blockade.</p>
+      </div>
+
+      <div class="clin-card">
+        <span class="clin-tag tag-drug">Drug Target</span>
+        <h4>GERD & Peptic Ulcers</h4>
+        <p>H2 blockers (famotidine / Pepcid, cimetidine) reduce parietal cell acid secretion, healing ulcers and relieving reflux. Largely replaced by proton pump inhibitors (omeprazole) for severe disease, but H2 blockers remain useful for on-demand, rapid relief. H. pylori infection hijacks the histamine-gastrin axis to chronically overstimulate acid production.</p>
+      </div>
+
+      <div class="clin-card">
+        <span class="clin-tag tag-drug">Drug Target</span>
+        <h4>Sleep Aids & Sedation</h4>
+        <p>Diphenhydramine (Benadryl, ZzzQuil, Unisom), doxylamine, and promethazine all cause sedation by blocking brain H1 receptors and shutting down TMN wakefulness signaling. Effective short-term, but tolerance develops within days, and they cause significant next-day cognitive impairment. In elderly patients, strong anticholinergic effects of first-gen antihistamines raise dementia risk with chronic use.</p>
+      </div>
+
+      <div class="clin-card">
+        <span class="clin-tag tag-complex">Complex</span>
+        <h4>Histamine Intolerance</h4>
+        <p>Impaired dietary histamine clearance due to DAO deficiency or HNMT dysfunction. Symptoms after high-histamine foods: headache, flushing, runny nose, hives, GI cramps, heart palpitations. Often confused with food allergy (which is IgE-mediated). Diagnosed by response to low-histamine diet and DAO supplementation. Alcohol worsens it by inhibiting DAO directly.</p>
+      </div>
+
+      <div class="clin-card">
+        <span class="clin-tag tag-complex">Complex</span>
+        <h4>Mastocytosis & MCAS</h4>
+        <p>Mastocytosis involves abnormal mast cell proliferation; mast cell activation syndrome (MCAS) involves inappropriately triggered degranulation. Both produce recurrent, multisystem histamine flooding: flushing, hypotension, anaphylaxis-like episodes, GI disruption. Treated with combinations of H1 and H2 blockers, mast cell stabilizers (cromolyn), and in severe cases, targeted therapy against mast cell receptors.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Histamine Atlas &nbsp;·&nbsp; <span>C₅H₉N₃</span> &nbsp;·&nbsp; 2-(1H-imidazol-4-yl)ethanamine &nbsp;·&nbsp; Educational Reference</p>
+  <p style="margin-top:0.5rem;opacity:0.6;">For informational purposes only · Consult a qualified healthcare provider for medical advice</p>
+</footer>
+
+</body>
+</html>
